@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   AppBar,
   Toolbar,
@@ -15,11 +15,11 @@ import {
   useTheme,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const navItems = [
   { text: 'Home', path: '/' },
- { text: 'Dashboard', path: '/dashboard' }, 
+  { text: 'Dashboard', path: '/dashboard' },
   { text: 'Analysis', path: '/analysis' },
   { text: 'About', path: '/about' },
   { text: 'Contact', path: '/contact' },
@@ -27,11 +27,39 @@ const navItems = [
 
 const Navbar = () => {
   const theme = useTheme();
+  const navigate = useNavigate();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [user, setUser] = useState(null);
+  const token = localStorage.getItem('token');
+
+  useEffect(() => {
+    if (token) {
+      fetch('http://127.0.0.1:8000/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((res) => {
+          if (res.ok) return res.json();
+          throw new Error('Failed to fetch user');
+        })
+        .then((data) => setUser(data))
+        .catch((err) => {
+          console.error(err);
+          localStorage.removeItem('token');
+          localStorage.removeItem('role');
+        });
+    }
+  }, [token]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    setUser(null);
+    navigate('/');
   };
 
   const drawerContent = (
@@ -44,16 +72,31 @@ const Navbar = () => {
             </ListItemButton>
           </ListItem>
         ))}
-        <ListItem disablePadding>
-          <ListItemButton component={Link} to="/login">
-            <ListItemText primary="Login" />
-          </ListItemButton>
-        </ListItem>
-        <ListItem disablePadding>
-          <ListItemButton component={Link} to="/signup">
-            <ListItemText primary="Sign Up" />
-          </ListItemButton>
-        </ListItem>
+        {user ? (
+          <>
+            <ListItem disablePadding>
+              <ListItemButton onClick={handleLogout}>
+                <ListItemText primary="Logout" />
+              </ListItemButton>
+            </ListItem>
+            <ListItem>
+              <ListItemText primary={`👋 ${user.full_name || user.email}`} sx={{ textAlign: 'center', color: '#1976d2' }} />
+            </ListItem>
+          </>
+        ) : (
+          <>
+            <ListItem disablePadding>
+              <ListItemButton component={Link} to="/login">
+                <ListItemText primary="Login" />
+              </ListItemButton>
+            </ListItem>
+            <ListItem disablePadding>
+              <ListItemButton component={Link} to="/signup">
+                <ListItemText primary="Sign Up" />
+              </ListItemButton>
+            </ListItem>
+          </>
+        )}
       </List>
     </Box>
   );
@@ -90,12 +133,25 @@ const Navbar = () => {
                   {item.text}
                 </Button>
               ))}
-              <Button variant="outlined" component={Link} to="/login" sx={{ ml: 2 }}>
-                Login
-              </Button>
-              <Button variant="contained" component={Link} to="/signup">
-                Sign Up
-              </Button>
+              {user ? (
+                <>
+                  <Typography variant="body1" sx={{ color: theme.palette.text.primary }}>
+                    👋 {user.full_name || user.email}
+                  </Typography>
+                  <Button variant="outlined" onClick={handleLogout}>
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="outlined" component={Link} to="/login">
+                    Login
+                  </Button>
+                  <Button variant="contained" component={Link} to="/signup">
+                    Sign Up
+                  </Button>
+                </>
+              )}
             </Box>
           )}
 
