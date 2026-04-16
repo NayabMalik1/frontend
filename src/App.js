@@ -9,6 +9,8 @@ import Signup from './pages/Signup';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
+import TrainYourModel from './pages/TrainYourModel';
+// ...
 
 // ...
 
@@ -32,6 +34,7 @@ function App() {
         <Route path="/signup" element={<Signup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/train-your-model" element={<TrainYourModel />} />
       </Routes>
       <Footer />
     </>
